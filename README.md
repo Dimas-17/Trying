@@ -2,6 +2,8 @@
 
 A small Windows app that reminds you to drink water. It lives in the system tray as a water drop that fills up as you drink through the day.
 
+![The reminder card in light and dark mode](docs/reminder-card.png)
+
 ## Get it running
 
 **Easiest:** open the latest run on this repo's **Actions** tab (the "Build" workflow) and download the **DrinkReminder** artifact. It contains a ready-made `DrinkReminder.exe`.
