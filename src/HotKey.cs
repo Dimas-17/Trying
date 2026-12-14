@@ -3,11 +3,13 @@ using System.Windows.Forms;
 
 namespace DrinkReminder
 {
-    // A system-wide keyboard shortcut (Ctrl+Alt+W) that works from any app.
+    // A system-wide keyboard shortcut (Win+Alt+W) that works from any app.
+    // Not Ctrl+Alt: Windows treats AltGr as Ctrl+Alt, so that would block characters
+    // such as '|' (AltGr+W) on some keyboard layouts.
     class HotKey : NativeWindow, IDisposable
     {
         const int Id = 1;
-        public const string Label = "Ctrl+Alt+W";
+        public const string Label = "Win+Alt+W";
 
         public event EventHandler Pressed;
         public bool IsRegistered { get; private set; }
@@ -16,7 +18,7 @@ namespace DrinkReminder
         {
             CreateHandle(new CreateParams());
             IsRegistered = NativeMethods.RegisterHotKey(Handle, Id,
-                NativeMethods.MOD_CONTROL | NativeMethods.MOD_ALT | NativeMethods.MOD_NOREPEAT, (uint)Keys.W);
+                NativeMethods.MOD_WIN | NativeMethods.MOD_ALT | NativeMethods.MOD_NOREPEAT, (uint)Keys.W);
         }
 
         protected override void WndProc(ref Message m)

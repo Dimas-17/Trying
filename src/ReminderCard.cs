@@ -65,11 +65,11 @@ namespace DrinkReminder
             Controls.Add(progress);
 
             Button drank = MakeButton("I drank a glass", new Point(76, 128), new Size(138, 36), true);
-            drank.Click += delegate { Raise(Drank); Close(); };
+            drank.Click += delegate { Raise(Drank); if (!IsDisposed) Close(); };
             Controls.Add(drank);
 
             Button snooze = MakeButton("Snooze " + SnoozeMinutes + " min", new Point(222, 128), new Size(134, 36), false);
-            snooze.Click += delegate { Raise(Snoozed); Close(); };
+            snooze.Click += delegate { Raise(Snoozed); if (!IsDisposed) Close(); };
             Controls.Add(snooze);
 
             Button close = MakeButton("✕", new Point(332, 6), new Size(32, 32), false);

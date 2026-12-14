@@ -64,10 +64,12 @@ namespace DrinkReminder
         {
             if (IsPaused(now)) return "Paused until " + FormatTime(now, PausedUntil);
             if (!settings.IsActiveHour(now)) return "Off until " + FormatTime(now, settings.NextActiveStart(now));
+            if (NextReminder <= now) return "Reminder waiting until you're free";
             return "Next reminder at " + FormatTime(now, NextReminder);
         }
 
-        static string FormatTime(DateTime now, DateTime t)
+        // "8:00 AM" today, "tomorrow 8:00 AM" otherwise, in the user's own time format.
+        public static string FormatTime(DateTime now, DateTime t)
         {
             string time = t.ToString("t");
             return t.Date == now.Date ? time : "tomorrow " + time;

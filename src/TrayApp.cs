@@ -17,10 +17,11 @@ namespace DrinkReminder
         readonly NotifyIcon tray;
         readonly Timer timer;
         readonly HotKey hotKey;
-        readonly ToolStripMenuItem statusItem, drankItem, undoItem, pauseItem, resumeItem;
+        readonly ToolStripMenuItem statusItem, drankItem, undoItem, pauseItem, pauseUntilStartItem, resumeItem;
         Icon currentIcon;
         string currentIconKey;
         ReminderCard card;
+        SettingsForm settingsForm;
         bool warnedAboutSaving;
 
         public TrayApp()
@@ -42,7 +43,8 @@ namespace DrinkReminder
             pauseItem = new ToolStripMenuItem("Pause reminders");
             pauseItem.DropDownItems.Add("For 1 hour", null, delegate { PauseFor(TimeSpan.FromHours(1)); });
             pauseItem.DropDownItems.Add("For 2 hours", null, delegate { PauseFor(TimeSpan.FromHours(2)); });
-            pauseItem.DropDownItems.Add("Until tomorrow morning", null, delegate { schedule.PauseUntilNextStart(DateTime.Now); UpdateUi(); });
+            pauseUntilStartItem = new ToolStripMenuItem("", null, delegate { schedule.PauseUntilNextStart(DateTime.Now); UpdateUi(); });
+            pauseItem.DropDownItems.Add(pauseUntilStartItem);
             resumeItem = new ToolStripMenuItem("Resume reminders", null, delegate { schedule.Resume(DateTime.Now); UpdateUi(); });
 
             menu.Items.Add(statusItem);
@@ -77,7 +79,7 @@ namespace DrinkReminder
         void OnTick()
         {
             DateTime now = DateTime.Now;
-            if (log.RollOver(now)) Save();
+            RollDayIfNeeded(now);
 
             // Hold a due reminder while you're away, presenting, or in a full-screen app.
             // It shows on the first tick after that ends.
@@ -91,10 +93,7 @@ namespace DrinkReminder
         void ShowCard()
         {
             schedule.Restart(DateTime.Now);
-            if (card != null && !card.IsDisposed)
-            {
-                card.Close();
-            }
+            CloseCard();
             card = new ReminderCard(log.Glasses, settings.DailyGoal, Theme.Current());
             card.Drank += delegate { LogGlass(false); };
             card.Snoozed += delegate { schedule.Snooze(DateTime.Now, ReminderCard.SnoozeMinutes); UpdateUi(); };
@@ -103,9 +102,21 @@ namespace DrinkReminder
             UpdateUi();
         }
 
+        void CloseCard()
+        {
+            if (card != null && !card.IsDisposed) card.Close();
+            card = null;
+        }
+
+        void RollDayIfNeeded(DateTime now)
+        {
+            if (log.RollOver(now)) Save();
+        }
+
         void LogGlass(bool confirm)
         {
             DateTime now = DateTime.Now;
+            CloseCard();   // its count is out of date, and its button would log the same glass again
             log.AddGlass(now);
             schedule.Restart(now);
             Save();
@@ -138,10 +149,19 @@ namespace DrinkReminder
 
         void OpenSettings()
         {
-            using (SettingsForm form = new SettingsForm(settings))
+            // The tray menu keeps working while the dialog is open, so don't open a second one.
+            if (settingsForm != null)
             {
-                if (form.ShowDialog() != DialogResult.OK) return;
+                settingsForm.Activate();
+                return;
             }
+            DialogResult result;
+            using (settingsForm = new SettingsForm(settings))
+            {
+                result = settingsForm.ShowDialog();
+            }
+            settingsForm = null;
+            if (result != DialogResult.OK) return;
             Save();
             schedule.Restart(DateTime.Now);
             UpdateUi();
@@ -159,13 +179,14 @@ namespace DrinkReminder
         void UpdateUi()
         {
             DateTime now = DateTime.Now;
-            log.RollOver(now);
+            RollDayIfNeeded(now);
             bool paused = schedule.IsPaused(now);
             string progress = log.Glasses + " of " + settings.DailyGoal + " glasses today";
             string state = schedule.Describe(now);
 
             statusItem.Text = progress + " · " + state;
             undoItem.Enabled = log.Glasses > 0;
+            pauseUntilStartItem.Text = "Until " + ReminderSchedule.FormatTime(now, settings.NextActiveStart(now));
             pauseItem.Visible = !paused;
             resumeItem.Visible = paused;
 
@@ -193,7 +214,8 @@ namespace DrinkReminder
         protected override void ExitThreadCore()
         {
             timer.Stop();
-            if (card != null && !card.IsDisposed) card.Close();
+            CloseCard();
+            if (settingsForm != null) settingsForm.Close();
             tray.Visible = false;
             base.ExitThreadCore();
         }

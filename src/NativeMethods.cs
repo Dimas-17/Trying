@@ -19,7 +19,7 @@ namespace DrinkReminder
         public static extern bool UnregisterHotKey(IntPtr hWnd, int id);
 
         public const int WM_HOTKEY = 0x0312;
-        public const uint MOD_ALT = 0x1, MOD_CONTROL = 0x2, MOD_NOREPEAT = 0x4000;
+        public const uint MOD_ALT = 0x1, MOD_WIN = 0x8, MOD_NOREPEAT = 0x4000;
 
         [StructLayout(LayoutKind.Sequential)]
         struct LASTINPUTINFO

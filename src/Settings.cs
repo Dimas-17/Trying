@@ -7,7 +7,7 @@ namespace DrinkReminder
     // The user's preferences. Parsing is kept here so it can be tested without touching disk.
     class Settings
     {
-        public const int MinInterval = 5, MaxInterval = 240;
+        public const int MinInterval = 5, MaxInterval = 600;
         public const int MinGoal = 1, MaxGoal = 30;
 
         public int IntervalMinutes = 45;
@@ -38,7 +38,8 @@ namespace DrinkReminder
             IntervalMinutes = ReadInt(values, "IntervalMinutes", MinInterval, MaxInterval, IntervalMinutes);
             DailyGoal = ReadInt(values, "DailyGoal", MinGoal, MaxGoal, DailyGoal);
             StartHour = ReadInt(values, "StartHour", 0, 23, StartHour);
-            EndHour = ReadInt(values, "EndHour", 0, 23, EndHour);
+            // Version 1 stored midnight as 24; it's 0 now.
+            EndHour = ReadInt(values, "EndHour", 0, 24, EndHour) % 24;
             string sound;
             if (values.TryGetValue("PlaySound", out sound)) PlaySound = sound == "1";
         }

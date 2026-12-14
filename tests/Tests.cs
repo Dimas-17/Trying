@@ -28,6 +28,8 @@ namespace DrinkReminder.Tests
             SettingsRoundTrip();
             SettingsClampBadValues();
             ParseLinesSkipsJunk();
+            OldMidnightEndHourStillMeansMidnight();
+            DescribeHeldReminder();
 
             Console.WriteLine(failures == 0 ? "All tests passed." : failures + " test(s) failed.");
             return failures == 0 ? 0 : 1;
@@ -179,13 +181,32 @@ namespace DrinkReminder.Tests
             values["IntervalMinutes"] = "0";
             values["DailyGoal"] = "9999";
             values["StartHour"] = "abc";
-            values["EndHour"] = "24";
+            values["EndHour"] = "-5";
             Settings s = Defaults();
             s.ReadFrom(values);
             Check(s.IntervalMinutes == Settings.MinInterval, "interval clamped up to the minimum");
             Check(s.DailyGoal == Settings.MaxGoal, "goal clamped down to the maximum");
             Check(s.StartHour == 8, "unparseable hour keeps the default");
-            Check(s.EndHour == 23, "end hour clamped to 23");
+            Check(s.EndHour == 0, "negative end hour clamped to 0");
+        }
+
+        static void OldMidnightEndHourStillMeansMidnight()
+        {
+            Dictionary<string, string> values = new Dictionary<string, string>();
+            values["StartHour"] = "0";
+            values["EndHour"] = "24";
+            Settings s = Defaults();
+            s.ReadFrom(values);
+            Check(s.EndHour == 0 && s.IsActiveHour(Day.AddHours(23.5)), "v1 'until 24' keeps 23:00-24:00 active");
+        }
+
+        static void DescribeHeldReminder()
+        {
+            DateTime t = Day.AddHours(10);
+            ReminderSchedule r = new ReminderSchedule(Defaults(), t);
+            DateTime later = t.AddMinutes(60);
+            Check(r.Tick(later), "due after an hour");
+            Check(r.Describe(later) == "Reminder waiting until you're free", "a held reminder doesn't show a past time");
         }
 
         static void ParseLinesSkipsJunk()
